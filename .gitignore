@@ -10,3 +10,7 @@ __pycache__/
 
 # Database
 *.db
+
+uploads/
+processed/
+Lithology dataset/

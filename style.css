@@ -474,9 +474,12 @@ body {
 }
 
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
-/* PDF Button Styles - أضيفيها في نهاية الملف */
+
+/* PDF Button */
 .pdf-card {
     margin-top: 16px;
 }
@@ -514,49 +517,49 @@ body {
 
 /* Performance Card */
 .performance-card {
-  margin-top: 0; /* اختياري */
+    margin-top: 0;
 }
 
 .perf-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
 }
 
 @media (max-width: 768px) {
-  .perf-grid {
-    grid-template-columns: 1fr;
-  }
+    .perf-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .perf-item {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 8px;
-  padding: 14px;
-  text-align: center;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    border-radius: 8px;
+    padding: 14px;
+    text-align: center;
 }
 
 .perf-label {
-  display: block;
-  font-size: 0.8rem;
-  color: #94a3b8;
-  margin-bottom: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+    display: block;
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
 }
 
 .perf-value {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #60a5fa;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #60a5fa;
 }
 
 .perf-hint {
-  margin-top: 10px;
-  font-size: 0.82rem;
-  color: #94a3b8;
-  text-align: center;
+    margin-top: 10px;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    text-align: center;
 }
 
 .user-bar {

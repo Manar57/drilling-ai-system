@@ -58,27 +58,30 @@ def get_geological_properties(class_name):
             'color': 'Light Gray / Beige',
             'grainSize': 'Fine to Medium',
             'angularity': 'Sub-angular',
-            'description': 'Carbonate sedimentary rock composed mainly of calcite.'
+            'description': 'Carbonate sedimentary rock composed mainly of calcite.',
         },
         'sandstone': {
             'color': 'Tan / Light Brown',
             'grainSize': 'Medium',
             'angularity': 'Sub-rounded',
-            'description': 'Clastic sedimentary rock composed mainly of sand-sized minerals.'
+            'description': 'Clastic sedimentary rock composed mainly of sand-sized minerals.',
         },
         'shale': {
             'color': 'Dark Gray / Black',
             'grainSize': 'Very Fine',
             'angularity': 'Irregular',
-            'description': 'Fine-grained clastic rock rich in clay minerals.'
-        }
+            'description': 'Fine-grained clastic rock rich in clay minerals.',
+        },
     }
-    return properties.get(class_name, {
-        'color': 'Unknown',
-        'grainSize': 'Unknown',
-        'angularity': 'Unknown',
-        'description': 'Lithology unclear based on image.'
-    })
+    return properties.get(
+        class_name,
+        {
+            'color': 'Unknown',
+            'grainSize': 'Unknown',
+            'angularity': 'Unknown',
+            'description': 'Lithology unclear based on image.',
+        },
+    )
 
 
 def is_logged_in():
@@ -128,11 +131,9 @@ def register():
 
     user_id = db.add_user(username, email, password)
     if user_id:
-        return jsonify({
-            'success': True,
-            'user_id': user_id,
-            'message': 'Account created successfully'
-        })
+        return jsonify(
+            {'success': True, 'user_id': user_id, 'message': 'Account created successfully'}
+        )
 
     return jsonify({'success': False, 'error': 'Username or email already exists'}), 400
 
@@ -153,11 +154,7 @@ def login():
     session['user_id'] = user[0]
     session['username'] = user[1]
 
-    return jsonify({
-        'success': True,
-        'user_id': user[0],
-        'username': user[1]
-    })
+    return jsonify({'success': True, 'user_id': user[0], 'username': user[1]})
 
 
 @app.route('/api/logout', methods=['POST'])
@@ -176,11 +173,7 @@ def check_auth():
         session.clear()
         return jsonify({'authenticated': False})
 
-    return jsonify({
-        'authenticated': True,
-        'user_id': user[0],
-        'username': user[1]
-    })
+    return jsonify({'authenticated': True, 'user_id': user[0], 'username': user[1]})
 
 
 @app.route('/api/user_stats', methods=['GET'])
@@ -256,10 +249,9 @@ def predict():
 
         probabilities = []
         for i, class_name in enumerate(CLASS_NAMES):
-            probabilities.append({
-                'name': class_name.capitalize(),
-                'value': round(float(predictions[i] * 100), 1)
-            })
+            probabilities.append(
+                {'name': class_name.capitalize(), 'value': round(float(predictions[i] * 100), 1)}
+            )
 
         probabilities.sort(key=lambda x: x['value'], reverse=True)
 
@@ -280,7 +272,7 @@ def predict():
             'probabilities': probabilities,
             'depth': depth,
             'wob': wob,
-            'rop': rop
+            'rop': rop,
         }
 
         return jsonify(response)
@@ -294,8 +286,6 @@ def health():
     return jsonify({'status': 'ok', 'model_loaded': True})
 
 
-# if __name__ == '__main__':
-#     app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 5000))
-    app.run(host='0.0.0.0', port=port)
+    app.run(host='127.0.0.1', port=5000, debug=False, use_reloader=False)
+    

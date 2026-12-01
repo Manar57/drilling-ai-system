@@ -14,7 +14,6 @@ PROCESSED_PATH = r"C:\Users\Manar\Desktop\sPro\processed"
 IMG_SIZE = 224
 
 CLASSES = ['limestone', 'sandstone', 'shale']
-# CLASSES = ['limestone', 'sandstone', 'igneous']
 
 
 # ===============================
@@ -34,6 +33,7 @@ for split in ['train', 'val', 'test']:
         os.makedirs(folder_path, exist_ok=True)
         print(f"✅ Created: {folder_path}")
 
+
 # ===============================
 # STEP 2: PROCESSING FUNCTION
 # ===============================
@@ -44,65 +44,69 @@ def process_images(split_name):
     print(f"\n{'=' * 60}")
     print(f"STEP 2: Processing {split_name.upper()} set")
     print(f"{'=' * 60}")
-    
+
     total_processed = 0
-    
+
     # Process each class
     for class_name in CLASSES:
         # Input path
         input_path = os.path.join(BASE_PATH, split_name, class_name)
-        
+
         # Output path
         output_path = os.path.join(PROCESSED_PATH, split_name, class_name)
-        
+
         # Check if input folder exists
         if not os.path.exists(input_path):
             print(f"⚠️  Warning: Folder not found: {input_path}")
             continue
-        
+
         # Get list of image files
-        image_files = [f for f in os.listdir(input_path) 
-                      if f.lower().endswith(('.png', '.jpg', '.jpeg', '.tif', '.bmp'))]
-        
+        image_files = [
+            f
+            for f in os.listdir(input_path)
+            if f.lower().endswith(('.png', '.jpg', '.jpeg', '.tif', '.bmp'))
+        ]
+
         print(f"\n📁 Processing {class_name}: {len(image_files)} images")
-        
+
         # Process each image with progress bar
         for image_file in tqdm(image_files, desc=f"    Progress", unit="img"):
             try:
                 # 1. Read image
                 image_path = os.path.join(input_path, image_file)
                 image_bgr = cv2.imread(image_path)
-                
+
                 if image_bgr is None:
                     print(f"\n    ⚠️  Could not read: {image_file} - skipping")
                     continue
-                
+
                 # 2. Convert BGR to RGB
                 image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
-                
+
                 # 3. Resize to 224x224
                 image_resized = cv2.resize(image_rgb, (IMG_SIZE, IMG_SIZE))
-                
+
                 # 4. Normalize to 0-1 range
                 image_normalized = image_resized.astype(np.float32) / 255.0
-                
+
                 # 5. Convert back to 0-255 for saving
                 image_uint8 = (image_normalized * 255).astype(np.uint8)
-                
+
                 # 6. Convert back to BGR for saving
                 image_bgr_final = cv2.cvtColor(image_uint8, cv2.COLOR_RGB2BGR)
-                
+
                 # 7. Save processed image
                 output_file = os.path.join(output_path, image_file)
                 cv2.imwrite(output_file, image_bgr_final)
-                
+
                 total_processed += 1
-                
+
             except Exception as e:
                 print(f"\n    ❌ Error processing {image_file}: {e}")
                 continue
-    
+
     return total_processed
+
 
 # ===============================
 # STEP 3: VERIFY DATASET EXISTS
@@ -129,7 +133,7 @@ for split in ['train', 'val', 'test']:
     split_path = os.path.join(BASE_PATH, split)
     if os.path.exists(split_path):
         print(f"✅ {split} folder exists")
-        
+
         # Check class folders inside
         for class_name in CLASSES:
             class_path = os.path.join(split_path, class_name)

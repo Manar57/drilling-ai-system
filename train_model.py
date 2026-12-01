@@ -16,14 +16,13 @@ MODEL_SAVE_PATH = r"C:\Users\Manar\Desktop\sPro\models\rock_classifier.h5"
 
 IMG_SIZE = 224
 BATCH_SIZE = 32
-EPOCHS_PHASE_1 = 15     
-EPOCHS_PHASE_2 = 10      
+EPOCHS_PHASE_1 = 15
+EPOCHS_PHASE_2 = 10
 LEARNING_RATE_PHASE_1 = 0.0001
-LEARNING_RATE_PHASE_2 = 0.00001  
+LEARNING_RATE_PHASE_2 = 0.00001
 
 CLASSES = ['limestone', 'sandstone', 'shale']
 
-# CLASSES = ['limestone', 'sandstone', 'igneous']
 NUM_CLASSES = len(CLASSES)
 
 # ===============================
@@ -34,16 +33,16 @@ print("STEP 1: Preparing data generators")
 print("=" * 60)
 
 train_datagen = ImageDataGenerator(
-    rescale=1./255,
-    rotation_range=15,         
-    width_shift_range=0.1,      
+    rescale=1.0 / 255,
+    rotation_range=15,
+    width_shift_range=0.1,
     height_shift_range=0.1,
-    zoom_range=0.1,            
+    zoom_range=0.1,
     horizontal_flip=True,
-    fill_mode='nearest'
+    fill_mode='nearest',
 )
 
-valid_test_datagen = ImageDataGenerator(rescale=1./255)
+valid_test_datagen = ImageDataGenerator(rescale=1.0 / 255)
 
 train_generator = train_datagen.flow_from_directory(
     os.path.join(PROCESSED_PATH, 'train'),
@@ -51,7 +50,7 @@ train_generator = train_datagen.flow_from_directory(
     batch_size=BATCH_SIZE,
     class_mode='categorical',
     classes=CLASSES,
-    shuffle=True
+    shuffle=True,
 )
 
 val_generator = valid_test_datagen.flow_from_directory(
@@ -60,7 +59,7 @@ val_generator = valid_test_datagen.flow_from_directory(
     batch_size=BATCH_SIZE,
     class_mode='categorical',
     classes=CLASSES,
-    shuffle=False
+    shuffle=False,
 )
 
 test_generator = valid_test_datagen.flow_from_directory(
@@ -69,7 +68,7 @@ test_generator = valid_test_datagen.flow_from_directory(
     batch_size=BATCH_SIZE,
     class_mode='categorical',
     classes=CLASSES,
-    shuffle=False
+    shuffle=False,
 )
 
 print(f"\n✅ Classes mapping: {train_generator.class_indices}")
@@ -85,22 +84,20 @@ print("STEP 2: Building model with MobileNetV2")
 print("=" * 60)
 
 # Load base model (MobileNetV2)
-base_model = MobileNetV2(
-    input_shape=(IMG_SIZE, IMG_SIZE, 3),
-    include_top=False,
-    weights='imagenet'
-)
+base_model = MobileNetV2(input_shape=(IMG_SIZE, IMG_SIZE, 3), include_top=False, weights='imagenet')
 
 # Freeze base model layers
 base_model.trainable = False
 
-odel = models.Sequential([
-    base_model,
-    layers.GlobalAveragePooling2D(),
-    layers.Dense(256, activation='relu'),       
-    layers.Dropout(0.4),                        
-    layers.Dense(NUM_CLASSES, activation='softmax')
-])
+model = models.Sequential(
+    [
+        base_model,
+        layers.GlobalAveragePooling2D(),
+        layers.Dense(256, activation='relu'),
+        layers.Dropout(0.4),
+        layers.Dense(NUM_CLASSES, activation='softmax'),
+    ]
+)
 
 model.summary()
 
@@ -114,7 +111,7 @@ print("=" * 60)
 model.compile(
     optimizer=tf.keras.optimizers.Adam(learning_rate=LEARNING_RATE_PHASE_1),
     loss='categorical_crossentropy',
-    metrics=['accuracy']
+    metrics=['accuracy'],
 )
 
 print("✅ Model compiled for Phase 1")
@@ -130,25 +127,10 @@ os.makedirs(os.path.dirname(MODEL_SAVE_PATH), exist_ok=True)
 
 callbacks = [
     ModelCheckpoint(
-        MODEL_SAVE_PATH,
-        monitor='val_accuracy',
-        save_best_only=True,
-        mode='max',
-        verbose=1
+        MODEL_SAVE_PATH, monitor='val_accuracy', save_best_only=True, mode='max', verbose=1
     ),
-    EarlyStopping(
-        monitor='val_accuracy',
-        patience=5,
-        restore_best_weights=True,
-        verbose=1
-    ),
-    ReduceLROnPlateau(
-        monitor='val_loss',
-        factor=0.5,
-        patience=3,
-        min_lr=1e-7,
-        verbose=1
-    )
+    EarlyStopping(monitor='val_accuracy', patience=5, restore_best_weights=True, verbose=1),
+    ReduceLROnPlateau(monitor='val_loss', factor=0.5, patience=3, min_lr=1e-7, verbose=1),
 ]
 
 print("✅ Callbacks ready")
@@ -171,7 +153,7 @@ history_phase1 = model.fit(
     validation_data=val_generator,
     validation_steps=val_generator.samples // BATCH_SIZE,
     callbacks=callbacks,
-    verbose=1
+    verbose=1,
 )
 
 print("\n✅ Phase 1 completed!")
@@ -192,7 +174,7 @@ for layer in base_model.layers[:-50]:
 model.compile(
     optimizer=tf.keras.optimizers.Adam(learning_rate=LEARNING_RATE_PHASE_2),
     loss='categorical_crossentropy',
-    metrics=['accuracy']
+    metrics=['accuracy'],
 )
 
 print(f"⚙️ Learning rate reduced to: {LEARNING_RATE_PHASE_2}")
@@ -206,7 +188,7 @@ history_phase2 = model.fit(
     validation_data=val_generator,
     validation_steps=val_generator.samples // BATCH_SIZE,
     callbacks=callbacks,
-    verbose=1
+    verbose=1,
 )
 
 print("\n✅ Phase 2 (Fine-tuning) completed!")
@@ -241,10 +223,16 @@ plt.figure(figsize=(14, 5))
 plt.subplot(1, 2, 1)
 plt.plot(history_phase1.history['accuracy'], label='Train Acc (Phase 1)')
 plt.plot(history_phase1.history['val_accuracy'], label='Val Acc (Phase 1)')
-plt.plot(range(len(history_phase1.history['accuracy']), total_epochs), 
-         history_phase2.history['accuracy'], label='Train Acc (Phase 2)')
-plt.plot(range(len(history_phase1.history['val_accuracy']), total_epochs), 
-         history_phase2.history['val_accuracy'], label='Val Acc (Phase 2)')
+plt.plot(
+    range(len(history_phase1.history['accuracy']), total_epochs),
+    history_phase2.history['accuracy'],
+    label='Train Acc (Phase 2)',
+)
+plt.plot(
+    range(len(history_phase1.history['val_accuracy']), total_epochs),
+    history_phase2.history['val_accuracy'],
+    label='Val Acc (Phase 2)',
+)
 plt.title('Model Accuracy')
 plt.xlabel('Epoch')
 plt.ylabel('Accuracy')
@@ -255,10 +243,16 @@ plt.grid(True)
 plt.subplot(1, 2, 2)
 plt.plot(history_phase1.history['loss'], label='Train Loss (Phase 1)')
 plt.plot(history_phase1.history['val_loss'], label='Val Loss (Phase 1)')
-plt.plot(range(len(history_phase1.history['loss']), total_epochs), 
-         history_phase2.history['loss'], label='Train Loss (Phase 2)')
-plt.plot(range(len(history_phase1.history['val_loss']), total_epochs), 
-         history_phase2.history['val_loss'], label='Val Loss (Phase 2)')
+plt.plot(
+    range(len(history_phase1.history['loss']), total_epochs),
+    history_phase2.history['loss'],
+    label='Train Loss (Phase 2)',
+)
+plt.plot(
+    range(len(history_phase1.history['val_loss']), total_epochs),
+    history_phase2.history['val_loss'],
+    label='Val Loss (Phase 2)',
+)
 plt.title('Model Loss')
 plt.xlabel('Epoch')
 plt.ylabel('Loss')

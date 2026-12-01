@@ -8,7 +8,7 @@ async function checkAuth() {
     try {
         const response = await fetch('/api/check_auth');
         const data = await response.json();
-        
+
         if (data.authenticated) {
             currentUser = data;
             const userBar = document.getElementById('userBar');
@@ -16,26 +16,24 @@ async function checkAuth() {
                 userBar.style.display = 'flex';
                 document.getElementById('usernameDisplay').textContent = data.username;
             }
-            
+
             // Load user stats
             const statsResponse = await fetch('/api/user_stats');
             const statsData = await statsResponse.json();
             if (statsData.success && document.getElementById('userStats')) {
-                document.getElementById('userStats').innerHTML = `${statsData.stats.total} classifications | Avg: ${statsData.stats.avg_confidence}%`;
+                document.getElementById('userStats').innerHTML =
+                    `${statsData.stats.total} classifications | Avg: ${statsData.stats.avg_confidence}%`;
             }
         } else {
-            // window.location.href = 'login.html';
             window.location.href = '/';
         }
     } catch (error) {
-        // window.location.href = 'login.html';
         window.location.href = '/';
     }
 }
 
 async function handleLogout() {
     await fetch('/api/logout', { method: 'POST' });
-    // window.location.href = 'login.html';
     window.location.href = '/';
 }
 
@@ -54,8 +52,8 @@ async function saveClassificationToDatabase(data, responseTime, depth, wob, rop)
                 depth: depth || null,
                 wob: wob || null,
                 rop: rop || null,
-                response_time: responseTime
-            })
+                response_time: responseTime,
+            }),
         });
     } catch (error) {
         console.error('Failed to save classification:', error);
@@ -72,7 +70,6 @@ const classifyBtn = document.getElementById('classifyBtn');
 const resultsSection = document.getElementById('resultsSection');
 const performanceCard = document.getElementById('performanceCard');
 const responseTimeValue = document.getElementById('responseTimeValue');
-const avgResponseTimeValue = document.getElementById('avgResponseTimeValue');
 
 let responseTimes = [];
 let currentImageFile = null;
@@ -88,25 +85,29 @@ const summaryWob = document.getElementById('summaryWob');
 const summaryRop = document.getElementById('summaryRop');
 
 // API URL (Flask server)
-// const API_URL = 'http://127.0.0.1:5000/predict';
-const API_URL = '/predict';
+const API_URL = 'http://127.0.0.1:5000/predict';
 
-
+// ============================================
+// التحقق من صحة المدخلات
+// ============================================
 function checkInputs() {
     const hasImage = currentImageFile !== null;
     classifyBtn.disabled = !hasImage;
 }
 
+// ============================================
+// عرض معاينة الصورة
+// ============================================
 function showPreview(file) {
     currentImageFile = file;
     const reader = new FileReader();
-    reader.onload = function(e) {
+    reader.onload = function (e) {
         previewImage.src = e.target.result;
         previewImage.dataset.dataurl = e.target.result;
         uploadArea.style.display = 'none';
         previewArea.style.display = 'block';
         checkInputs();
-        
+
         resultsSection.style.display = 'none';
         document.getElementById('pdfCard').style.display = 'none';
         performanceCard.style.display = 'none';
@@ -114,53 +115,42 @@ function showPreview(file) {
     reader.readAsDataURL(file);
 }
 
-
+// ============================================
+// دالة التصنيف باستخدام النموذج الفعلي
+// ============================================
 async function classifyWithModel() {
     if (!currentUser) {
         alert('Please login first');
         return;
     }
-    
+
     const t0 = performance.now();
-    
+
     const depth = depthInput.value || null;
     const wob = wobInput.value || null;
     const rop = ropInput.value || null;
-    
+
     summaryDepth.textContent = depth ? `${depth} m` : 'N/A';
     summaryWob.textContent = wob ? `${wob} klbf` : 'N/A';
     summaryRop.textContent = rop ? `${rop} m/hr` : 'N/A';
-    
+
     const formData = new FormData();
-    // formData.append('image', currentImageFile);
     formData.append('image', currentImageFile, currentImageFile.name);
     if (depth) formData.append('depth', depth);
     if (wob) formData.append('wob', wob);
     if (rop) formData.append('rop', rop);
- 
+
     try {
         classifyBtn.disabled = true;
         classifyBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Processing...</span>';
-        
+
         const response = await fetch(API_URL, {
             method: 'POST',
-            body: formData
+            body: formData,
         });
-        
-        const text = await response.text();
 
-        console.log("STATUS:", response.status);
-        console.log("SERVER RESPONSE:", text);
+        const data = await response.json();
 
-        let data;
-
-        try {
-            data = JSON.parse(text);
-        } catch (e) {
-            alert("Status: " + response.status + "\n\nServer returned invalid response:\n\n" + text);
-            return;
-        }
-        
         if (data.success) {
             // Update UI with results
             document.getElementById('rockType').textContent = data.rockType;
@@ -169,11 +159,11 @@ async function classifyWithModel() {
             document.getElementById('colorProp').textContent = data.color;
             document.getElementById('grainSizeProp').textContent = data.grainSize;
             document.getElementById('angularityProp').textContent = data.angularity;
-            
+
             // Update probabilities
             const probabilitiesList = document.getElementById('probabilitiesList');
             probabilitiesList.innerHTML = '';
-            data.probabilities.forEach(prob => {
+            data.probabilities.forEach((prob) => {
                 const item = document.createElement('div');
                 item.className = 'probability-item';
                 item.innerHTML = `
@@ -185,37 +175,40 @@ async function classifyWithModel() {
                 `;
                 probabilitiesList.appendChild(item);
             });
-            
+
             window.currentDescription = data.description;
-            
+
             resultsSection.style.display = 'flex';
             document.getElementById('pdfCard').style.display = 'block';
-            
+
             const t1 = performance.now();
             const rt = Math.round(t1 - t0);
             responseTimes.push(rt);
             if (responseTimes.length > 5) responseTimes.shift();
             const avg = Math.round(responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length);
-            
+
             responseTimeValue.textContent = rt;
-            avgResponseTimeValue.textContent = avg;
             performanceCard.style.display = 'block';
-            
+
             // Save to database
             await saveClassificationToDatabase(data, rt, depth, wob, rop);
-            
+
             // Refresh stats
             const statsResponse = await fetch('/api/user_stats');
             const statsData = await statsResponse.json();
             if (statsData.success && document.getElementById('userStats')) {
-                document.getElementById('userStats').innerHTML = `${statsData.stats.total} classifications | Avg: ${statsData.stats.avg_confidence}%`;
+                document.getElementById('userStats').innerHTML =
+                    `${statsData.stats.total} classifications | Avg: ${statsData.stats.avg_confidence}%`;
             }
         } else {
             alert('Error: ' + (data.error || 'Unknown error'));
         }
     } catch (error) {
         console.error('API Error:', error);
-        alert('Error connecting to classification server. Make sure Flask is running on port 5000.\n\n' + error.message);
+        alert(
+            'Error connecting to classification server. Make sure Flask is running on port 5000.\n\n' +
+                error.message,
+        );
     } finally {
         classifyBtn.disabled = false;
         classifyBtn.innerHTML = '<i class="fas fa-robot"></i><span>Run Classification</span>';
@@ -232,38 +225,49 @@ function downloadPDF() {
         const str = String(value).trim();
         return str.length ? str : fallback;
     };
-    
+
     const getElementText = (id, fallback = '—') => {
         const el = document.getElementById(id);
         return el ? safeText(el.textContent, fallback) : fallback;
     };
-    
+
     const now = new Date();
-    const dateStr = now.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
-    const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const dateStr = now.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+    });
+    const timeStr = now.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+    });
     const reportId = `RPT-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
-    
+
     const depth = depthInput.value || '0';
     const wob = wobInput.value || '0';
     const rop = ropInput.value || '0';
-    
+
     const rockType = getElementText('rockType', 'Unknown');
     const confidence = getElementText('confidenceValue', '0%');
     const color = getElementText('colorProp', '—');
     const grainSize = getElementText('grainSizeProp', '—');
     const angularity = getElementText('angularityProp', '—');
-    
-    const description = window.currentDescription || 'Lithology classification based on AI model prediction.';
-    
-    const probabilityItems = Array.from(document.querySelectorAll('.probability-item')).map(item => {
-        const nameEl = item.querySelector('.probability-name');
-        const valueEl = item.querySelector('.probability-value');
-        const name = nameEl ? safeText(nameEl.textContent) : 'Unknown';
-        const valueText = valueEl ? safeText(valueEl.textContent, '0%') : '0%';
-        const valueNum = parseFloat(String(valueText).replace('%', '')) || 0;
-        return { name, valueText, valueNum };
-    });
-    
+
+    const description =
+        window.currentDescription || 'Lithology classification based on AI model prediction.';
+
+    const probabilityItems = Array.from(document.querySelectorAll('.probability-item')).map(
+        (item) => {
+            const nameEl = item.querySelector('.probability-name');
+            const valueEl = item.querySelector('.probability-value');
+            const name = nameEl ? safeText(nameEl.textContent) : 'Unknown';
+            const valueText = valueEl ? safeText(valueEl.textContent, '0%') : '0%';
+            const valueNum = parseFloat(String(valueText).replace('%', '')) || 0;
+            return { name, valueText, valueNum };
+        },
+    );
+
     let imageHTML = '';
     const dataUrl = previewImage?.dataset?.dataurl;
     if (dataUrl && dataUrl.startsWith('data:image')) {
@@ -274,7 +278,7 @@ function downloadPDF() {
             </div>
         `;
     }
-    
+
     let recommendations = '';
     if (rockType === 'Sandstone') {
         recommendations = `
@@ -301,8 +305,9 @@ function downloadPDF() {
             <li>Re-run prediction with a clearer image and accurate drilling parameters.</li>
         `;
     }
-    
+
     const element = document.createElement('div');
+
     element.innerHTML = `
         <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 30px 35px; background: white; color: #1e293b;">
             <div style="background: linear-gradient(145deg, #1e293b, #0f172a); color: white; padding: 25px 20px; border-radius: 12px; margin: 0 0 20px 0; text-align: center;">
@@ -357,12 +362,16 @@ function downloadPDF() {
             
             <div style="margin: 0 0 22px 0;">
                 <h2 style="color: #2563eb; border-bottom: 2px solid #2563eb; padding: 0 0 6px 0; font-size: 1.35rem;">5. Probability Distribution</h2>
-                ${probabilityItems.map(p => `
+                ${probabilityItems
+                    .map(
+                        (p) => `
                     <div style="margin: 8px 0;">
                         <div style="display: flex; justify-content: space-between;"><span>${p.name}</span><span style="font-weight: 600; color: #2563eb;">${p.valueText}</span></div>
                         <div style="background: #e2e8f0; height: 8px; border-radius: 4px; margin-top: 4px;"><div style="width: ${p.valueNum}%; background: #2563eb; height: 8px; border-radius: 4px;"></div></div>
                     </div>
-                `).join('')}
+                `,
+                    )
+                    .join('')}
             </div>
             
             <div style="margin: 0 0 22px 0;">
@@ -377,16 +386,24 @@ function downloadPDF() {
             </div>
         </div>
     `;
-    
+
     const opt = {
         margin: [0.4, 0.4, 0.4, 0.4],
-        filename: `Drilling_Cuttings_Report_${rockType}_${now.toISOString().slice(0,10)}.pdf`,
+        filename: `Drilling_Cuttings_Report_${rockType}_${now.toISOString().slice(0, 10)}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
-        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' }
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'portrait' },
     };
-    
-    html2pdf().set(opt).from(element).save();
+
+    document.body.appendChild(element);
+
+    html2pdf()
+        .set(opt)
+        .from(element)
+        .save()
+        .then(() => {
+            document.body.removeChild(element);
+        });
 }
 
 // ============================================
@@ -430,7 +447,7 @@ changeImageBtn.addEventListener('click', () => {
     responseTimes = [];
 });
 
-[depthInput, wobInput, ropInput].forEach(input => {
+[depthInput, wobInput, ropInput].forEach((input) => {
     input.addEventListener('input', checkInputs);
 });
 
